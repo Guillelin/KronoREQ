@@ -35,7 +35,7 @@ export function Hub({ view }: { view: View }) {
         </ul>
       </nav>
       <div className="min-w-0 flex-1 overflow-auto">
-        <div className="mx-auto max-w-6xl p-6">
+        <div className="p-6 2xl:p-8">
           {view === 'home' && <Home />}
           {view === 'integrations' && <Integrations />}
           {view === 'reports' && <Reports />}

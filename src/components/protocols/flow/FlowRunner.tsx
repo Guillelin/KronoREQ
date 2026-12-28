@@ -83,7 +83,7 @@ function FlowEditor({ flow }: { flow: Flow }) {
   const lastResult = [...flow.steps].reverse().map((s) => results[s.id]).find(Boolean);
 
   return (
-    <div className="flex max-w-4xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <header className="flex items-center gap-3">
         <h2 className="text-base font-semibold"><InlineEdit value={flow.name} onSave={(name) => save({ ...flow, name })} /></h2>
         <label className="flex items-center gap-1 text-xs text-muted">

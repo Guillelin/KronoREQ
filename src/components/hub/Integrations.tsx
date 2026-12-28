@@ -58,7 +58,7 @@ export function Integrations() {
       {groups.map((g) => (
         <section key={g.title} aria-label={g.title}>
           <h2 className="label mb-2">{g.title}</h2>
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {g.items.map((i) => (
               <li key={i.name}>
                 <Card className="flex h-full flex-col">

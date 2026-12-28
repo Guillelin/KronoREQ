@@ -40,7 +40,7 @@ export function AgentContext() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end gap-3">
-        <div className="max-w-2xl">
+        <div className="max-w-3xl">
           <h1 className="text-lg font-semibold">{t('hub.agent')}</h1>
           <p className="text-xs text-muted">{t('agent.subtitle')}</p>
         </div>
