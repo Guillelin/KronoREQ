@@ -1,7 +1,7 @@
 # Memoria técnica de KronoREQ
 
 Qué se ha construido, por qué se hizo así y qué falta. Dirigida a quien mantenga el proyecto.
-Actualizada el 28 de diciembre de 2026, versión 0.1.0.
+Actualizada el 28 de diciembre de 2026, versión 0.1.1.
 
 ## Estado
 
@@ -35,6 +35,11 @@ Actualizada el 28 de diciembre de 2026, versión 0.1.0.
 13. **Krono y la ayuda.** Mascota animada, recorrido por la app, tutoriales de flujos y estrés, explicaciones junto a cada concepto y APIs públicas de ejemplo.
 14. **Accesibilidad e idiomas.** Español, inglés, portugués, francés, alemán e italiano; tema claro y oscuro, alto contraste, atajos de teclado y etiquetas para lectores de pantalla.
 15. **Aviso de versiones nuevas.** Consulta las releases públicas del repositorio y abre la página de descarga.
+
+Versión 0.1.1:
+
+16. **Pantalla completa en cualquier resolución.** El Inicio, sus páginas y los flujos ya no tienen un ancho máximo: ocupan toda la ventana y la columna lateral crece en proporción.
+17. **Versión en un solo lugar.** La barra de estado y el script k6 la leen de `package.json` y `Cargo.toml`.
 
 ## Decisiones
 

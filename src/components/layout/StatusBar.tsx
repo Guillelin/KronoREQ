@@ -1,3 +1,4 @@
+import { version } from '../../../package.json';
 import { t } from '../../i18n';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useEnvStore } from '../../store/useEnvStore';
@@ -18,7 +19,7 @@ export function StatusBar() {
       {last && <span>{t('status.last', { status: last.status ?? t('status.error') })}{last.totalMs != null && ` · ${last.totalMs.toFixed(0)} ms`}</span>}
       <span role="status" aria-live="polite" className={`ml-auto ${toast?.tone === 'err' ? 'text-err' : 'text-ok'}`}>{toast?.text}</span>
       <span>{account ? t('status.synced') : t('status.local')}</span>
-      <span>KronoREQ 0.1.0 · Guillermo Díaz Lucero</span>
+      <span>KronoREQ {version} · Guillermo Díaz Lucero</span>
     </footer>
   );
 }

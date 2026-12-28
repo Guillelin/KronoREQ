@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-0.1.0-5eead4" alt="Versión 0.1.0">
+  <img src="https://img.shields.io/badge/versión-0.1.1-5eead4" alt="Versión 0.1.1">
   <img src="https://img.shields.io/badge/Tauri-2-24c8db" alt="Tauri 2">
   <img src="https://img.shields.io/badge/Rust-estable-e5b454" alt="Rust estable">
   <img src="https://img.shields.io/badge/React-19-4cc3e8" alt="React 19">

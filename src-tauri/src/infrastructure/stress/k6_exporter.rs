@@ -42,7 +42,7 @@ pub fn export_k6(config: &StressConfig) -> String {
     setup.push_str(&main_pre);
 
     format!(
-        r#"// Generado por KronoREQ 0.1.0 — ejecuta con: k6 run script.js
+        r#"// Generado por KronoREQ {version} — ejecuta con: k6 run script.js
 // Cada variable se puede cambiar con una variable de entorno (k6 run -e NOMBRE=valor). Las secretas
 // (tokens, claves, contraseñas) nunca se escriben en este archivo: llegan desde el entorno o el pipeline.
 import http from 'k6/http';
@@ -70,6 +70,7 @@ export default function (vars) {{
 {checks}  }});
 }}
 "#,
+        version = env!("CARGO_PKG_VERSION"),
         thresholds = thresholds_js(config),
         checks = checks_js(&config.request.assertions),
     )

@@ -1,6 +1,6 @@
 [package]
 name = "kronoreq"
-version = "0.1.0"
+version = "0.1.1"
 description = "KronoREQ — cliente API multiprotocolo con motor de pruebas de estrés"
 authors = ["Guillermo Díaz Lucero"]
 license = "MIT"
