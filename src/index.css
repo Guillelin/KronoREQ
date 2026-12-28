@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+/* Tokens de color: las utilidades (bg-panel, text-muted…) leen estas variables,
+   así el modo alto contraste solo redefine variables. */
+@theme {
+  --color-bg: #0f1218;
+  --color-panel: #161b24;
+  --color-raised: #1e2531;
+  --color-border: #2a3241;
+  --color-fg: #e6e9ef;
+  --color-muted: #8b95a7;
+  --color-accent: #5eead4;
+  --color-accent-fg: #0f1218;
+  --color-ok: #4ade80;
+  --color-warn: #f59e0b;
+  --color-err: #f87171;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* Tema claro: mismos tokens, otros valores. El acento se oscurece para mantener contraste sobre blanco. */
+[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f5f7fa;
+  --color-panel: #ffffff;
+  --color-raised: #eef1f5;
+  --color-border: #d4dae2;
+  --color-fg: #1a1f27;
+  --color-muted: #5b6573;
+  --color-accent: #0f766e;
+  --color-accent-fg: #ffffff;
+  --color-ok: #15803d;
+  --color-warn: #b45309;
+  --color-err: #dc2626;
+}
+
+.hc {
+  --color-bg: #000000;
+  --color-panel: #000000;
+  --color-raised: #0a0a0a;
+  --color-border: #ffffff;
+  --color-fg: #ffffff;
+  --color-muted: #e5e5e5;
+  --color-accent: #ffff00;
+  --color-accent-fg: #000000;
+  --color-ok: #00ff66;
+  --color-warn: #ffcc00;
+  --color-err: #ff4d4d;
+}
+
+html { color-scheme: dark; }
+html, body, #root { height: 100%; }
+body { background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans); font-size: 13px; }
+
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
+.input {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: var(--color-fg);
+  min-width: 0;
+}
+.input:focus { border-color: var(--color-accent); outline: none; }
+
+.btn {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  background: var(--color-raised);
+  color: var(--color-fg);
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { border-color: var(--color-accent); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary { background: var(--color-accent); color: var(--color-accent-fg); border-color: var(--color-accent); font-weight: 600; }
+
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-muted); }
+
+/* Krono (misma mascota que KronoGit): solo transform y opacity, y nada si el sistema pide menos movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  .mascot * { transform-box: view-box; }
+  .mascot-body { transform-origin: 60px 109px; }
+  .mascot-antenna { transform-origin: 60px 34px; animation: sway 4s ease-in-out infinite; }
+  .mascot-eyes { transform-origin: 60px 62px; animation: blink 5s infinite; }
+  .mascot-arm-left { transform-origin: 24px 72px; }
+  .mascot-arm-right { transform-origin: 96px 72px; }
+  .mascot-minute, .mascot-hour { transform-origin: 60px 67px; animation: turn 0.9s linear infinite; }
+  .mascot-hour { animation-duration: 3.6s; }
+  .mascot-working .mascot-body { animation: wobble 0.6s ease-in-out infinite; }
+  .mascot-happy .mascot-body { animation: jump 0.6s ease-out 3; }
+  .mascot-happy .mascot-arm-left { animation: cheer-left 0.3s ease-in-out 6 alternate; }
+  .mascot-happy .mascot-arm-right { animation: cheer-right 0.3s ease-in-out 6 alternate; }
+  .mascot-confetti { transform-origin: 60px 60px; animation: burst 0.9s ease-out 2 both; }
+  .mascot-sad .mascot-body { animation: shake 0.45s ease-in-out; }
+  .mascot-sad .mascot-antenna { animation: none; transform: rotate(18deg); }
+  .mascot-float { animation: float 3.5s ease-in-out infinite; }
+  /* La request sale: el globo { } salta y la antena emite un pulso; más rápido mientras envía. */
+  .mascot-req { transform-origin: 96px 48px; animation: req-pop 3s ease-in-out infinite; }
+  .mascot-ping { transform-origin: 60px 11px; animation: ping 3s ease-out infinite; }
+  .mascot-working .mascot-req, .mascot-working .mascot-ping { animation-duration: 0.9s; }
+}
+.mascot-ping { opacity: 0; }
+@keyframes sway { 50% { transform: rotate(7deg); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes jump { 0%, 100% { transform: translateY(0) scale(1.06, 0.94); } 45% { transform: translateY(-9px) scale(0.97, 1.03); } }
+@keyframes cheer-left { from { transform: rotate(70deg); } to { transform: rotate(120deg); } }
+@keyframes cheer-right { from { transform: rotate(-70deg); } to { transform: rotate(-120deg); } }
+@keyframes burst { from { transform: scale(0.4); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1.12); opacity: 0; } }
+@keyframes shake { 25%, 75% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+@keyframes float { 50% { transform: translateY(-6px); } }
+@keyframes req-pop { 0%, 30%, 100% { transform: scale(1); } 12% { transform: scale(1.18) translate(1px, -2px); } }
+@keyframes ping { from { transform: scale(1); opacity: 0.9; } 60%, to { transform: scale(2.6); opacity: 0; } }
+
+/* Separadores de paneles (igual que KronoGit): línea fina con zona de agarre más ancha. */
+.splitter { position: relative; z-index: 10; flex-shrink: 0; touch-action: none; background: var(--color-border); }
+.splitter:hover, .splitter:focus-visible, .splitter:active { background: var(--color-accent); outline: none; }
+.splitter::before { content: ""; position: absolute; }
+.splitter-x { width: 1px; cursor: col-resize; }
+.splitter-x::before { top: 0; bottom: 0; left: -4px; right: -4px; }
+.splitter-y { height: 1px; cursor: row-resize; }
+.splitter-y::before { left: 0; right: 0; top: -4px; bottom: -4px; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border-radius: 4px; color: var(--color-muted); }
+.icon-btn:hover, .icon-btn[aria-pressed="true"] { color: var(--color-fg); background: var(--color-raised); }

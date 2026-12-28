@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a2130"/>
+      <stop offset="1" stop-color="#0f1218"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <ellipse cx="430" cy="912" rx="200" ry="28" fill="#000" opacity=".35"/>
+  <!-- Antenas de Krono emitiendo señal (la request sale) -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M430 360V200" stroke="#5eead4" stroke-width="36"/>
+    <path d="M430 315q0-70 120-82" stroke="#4ade80" stroke-width="36"/>
+    <path d="M362 140a96 96 0 0 0 0 110" stroke="#f59e0b" stroke-width="24" opacity=".9"/>
+    <path d="M318 100a150 150 0 0 0 0 190" stroke="#f59e0b" stroke-width="24" opacity=".55"/>
+  </g>
+  <circle cx="430" cy="192" r="40" fill="#5eead4"/>
+  <circle cx="560" cy="228" r="40" fill="#4ade80"/>
+  <!-- Brazos y piernas -->
+  <g fill="none" stroke="#5eead4" stroke-width="48" stroke-linecap="round">
+    <path d="M190 640q-70 20-78 96"/>
+    <path d="M668 560q70-30 92-100"/>
+    <path d="M362 840v52M498 840v52"/>
+  </g>
+  <!-- Cuerpo y cara -->
+  <circle cx="430" cy="600" r="262" fill="#5eead4"/>
+  <circle cx="430" cy="600" r="200" fill="#12151b"/>
+  <ellipse cx="362" cy="566" rx="30" ry="42" fill="#e3e6eb"/>
+  <ellipse cx="498" cy="566" rx="30" ry="42" fill="#e3e6eb"/>
+  <circle cx="372" cy="552" r="10" fill="#12151b"/>
+  <circle cx="508" cy="552" r="10" fill="#12151b"/>
+  <path d="M378 650q52 70 104 0z" fill="#f2647a" stroke="#e3e6eb" stroke-width="16" stroke-linejoin="round"/>
+  <circle cx="314" cy="642" r="24" fill="#f2647a" opacity=".55"/>
+  <circle cx="546" cy="642" r="24" fill="#f2647a" opacity=".55"/>
+  <!-- Globo { } : el cuerpo JSON de la request -->
+  <path d="M700 230h220a50 50 0 0 1 50 50v130a50 50 0 0 1-50 50H800l-56 52 8-52h-52a50 50 0 0 1-50-50V280a50 50 0 0 1 50-50z" fill="#f59e0b"/>
+  <g fill="none" stroke="#12151b" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M780 280q-34 0-34 32v22q0 16-20 16q20 0 20 16v22q0 32 34 32"/>
+    <path d="M840 280q34 0 34 32v22q0 16 20 16q-20 0-20 16v22q0 32-34 32"/>
+  </g>
+</svg>
