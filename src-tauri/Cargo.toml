@@ -1,6 +1,6 @@
 [package]
 name = "kronoreq"
-version = "0.1.1"
+version = "0.2.0"
 description = "KronoREQ — cliente API multiprotocolo con motor de pruebas de estrés"
 authors = ["Guillermo Díaz Lucero"]
 license = "MIT"
@@ -34,3 +34,8 @@ sha2 = "0.11"
 getrandom = "0.3"
 # En Linux usa el Secret Service (GNOME Keyring / KWallet) vía D-Bus.
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+hmac = "0.13"
+md-5 = "0.11"
+url = "2"

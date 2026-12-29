@@ -29,7 +29,7 @@ pub fn export_k6(config: &StressConfig) -> String {
 
     let mut setup = secrets;
     if let Some(request) = &config.setup {
-        let call = http_call(request, &config.inherited_auth, &mut setup);
+        let call = http_call(request, &config.inherited_auth, &mut setup, 0);
         setup.push_str(&format!("  const res = {call};\n"));
         setup.push_str("  check(res, { 'setup OK': (r) => r.status < 400 });\n");
         for e in request.extractors.iter().filter(|e| !e.variable.is_empty()) {
@@ -37,7 +37,13 @@ pub fn export_k6(config: &StressConfig) -> String {
         }
     }
     let mut main_pre = String::new();
-    let main_call = http_call(&config.request, &config.inherited_auth, &mut main_pre);
+    let main_call = http_call(&config.request, &config.inherited_auth, &mut main_pre, config.request_timeout_ms);
+    // Igual que en KronoREQ: sin «seguir ante caídas», la primera caída (status 0 = sin conexión o timeout) o 5xx detiene la prueba.
+    let crash_check = if config.continue_on_error {
+        String::new()
+    } else {
+        "  if (res.status === 0 || res.status >= 500) exec.test.abort(`Caída: ${res.status} ${res.error || ''}`);\n".to_string()
+    };
     // El token OAuth se pide una sola vez, en setup(), igual que en KronoREQ.
     setup.push_str(&main_pre);
 
@@ -49,6 +55,7 @@ import http from 'k6/http';
 import {{ check }} from 'k6';
 import encoding from 'k6/encoding';
 import {{ parseHTML }} from 'k6/html';
+import exec from 'k6/execution';
 
 const ENV = {{
 {env}}};
@@ -66,7 +73,7 @@ export function setup() {{
 
 export default function (vars) {{
   const res = {main_call};
-  check(res, {{
+{crash_check}  check(res, {{
 {checks}  }});
 }}
 "#,
@@ -77,7 +84,7 @@ export default function (vars) {{
 }
 
 /// Devuelve la expresión `http.request(...)`; las líneas previas necesarias (OAuth) van a `pre`.
-fn http_call(request: &ApiRequest, inherited: &[Auth], pre: &mut String) -> String {
+fn http_call(request: &ApiRequest, inherited: &[Auth], pre: &mut String, timeout_ms: u64) -> String {
     let mut headers: Vec<(String, String)> =
         request.headers.iter().filter(|h| h.enabled && !h.key.is_empty()).map(|h| (h.key.clone(), h.value.clone())).collect();
     let mut query: Vec<(String, String)> =
@@ -99,6 +106,9 @@ fn http_call(request: &ApiRequest, inherited: &[Auth], pre: &mut String) -> Stri
             headers.push(("Authorization".into(), "Bearer {{__oauth_token}}".into()));
         }
         Auth::WsSecurity { .. } => pre.push_str("  // WS-Security: incluye el <wsse:Security> en el sobre SOAP del body.\n"),
+        Auth::Digest { .. } | Auth::AwsSigV4 { .. } | Auth::Jwt { .. } => {
+            pre.push_str("  // Auth Digest, AWS Signature v4 o JWT firmado: k6 no la arma sola; agrega el header Authorization con un valor válido.\n")
+        }
         Auth::Inherit | Auth::None => {}
     }
 
@@ -146,8 +156,9 @@ fn http_call(request: &ApiRequest, inherited: &[Auth], pre: &mut String) -> Stri
     };
 
     let headers_js: Vec<String> = headers.iter().map(|(k, v)| format!("{}: {}", js_string(k), js_template(v))).collect();
+    let timeout = if timeout_ms > 0 { format!(", timeout: '{timeout_ms}ms'") } else { String::new() };
     format!(
-        "http.request({}, {}, {body}, {{ headers: {{ {} }} }})",
+        "http.request({}, {}, {body}, {{ headers: {{ {} }}{timeout} }})",
         js_string(&method),
         js_template(&url),
         headers_js.join(", ")
@@ -327,6 +338,8 @@ mod tests {
             ramp_up_secs: 5,
             thresholds: vec![Threshold { metric: ThresholdMetric::Latency, max: 500.0, percent: 95.0 }],
             abort_on_fail: true,
+            continue_on_error: false,
+            request_timeout_ms: 5000,
             variables: BTreeMap::from([
                 ("host".into(), "api.test".into()),
                 ("api_token".into(), "s3cr3t".into()),
@@ -334,7 +347,7 @@ mod tests {
             ]),
         };
         let mut config = config;
-        config.request.headers.push(KeyValue { key: "X-Key".into(), value: "{{api_token}}".into(), enabled: true });
+        config.request.headers.push(KeyValue::new("X-Key", "{{api_token}}"));
         let script = export_k6(&config);
         assert!(script.contains(r#""host": __ENV.HOST || "api.test","#), "{script}");
         assert!(script.contains(r#""api_token": __ENV.API_TOKEN || ''"#), "{script}");
@@ -347,6 +360,8 @@ mod tests {
         assert!(script.contains(r#""Authorization": `Bearer ${vars["jwt"]}`"#), "{script}");
         assert!(script.contains("r.status === 200"), "{script}");
         assert!(script.contains(r#"http.request("GET""#), "{script}");
+        assert!(script.contains("timeout: '5000ms' })"), "{script}");
+        assert!(script.contains("exec.test.abort("), "{script}");
     }
 
     #[test]
@@ -361,6 +376,8 @@ mod tests {
             ramp_up_secs: 1,
             thresholds: vec![],
             abort_on_fail: false,
+            continue_on_error: true,
+            request_timeout_ms: 0,
             variables: BTreeMap::from([("x".into(), "${{ secrets.X }}".into())]),
         };
         for (platform, path) in [(CiPlatform::Github, "jobs.load-test.steps.0.run"), (CiPlatform::Azure, "steps.0.script")] {

@@ -1,7 +1,7 @@
 {
   "name": "kronoreq",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "KronoREQ — cliente API multiprotocolo con motor de pruebas de estrés",
   "author": "Guillermo Díaz Lucero",
   "license": "MIT",
@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
-    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml"
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:core": "esbuild scripts/check-core.ts --bundle --platform=node --log-level=warning | node"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

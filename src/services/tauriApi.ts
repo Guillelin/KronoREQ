@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-import type { Account, ApiRequest, ApiResponse, Auth, CloudProvider, Flow, FlowStepResult, JwtInfo, KronoError, MetricsSnapshot, ProviderStatus, SoapVersion, Stage, StressConfig, StressProfile, StressReport, WsdlInfo, WsdlOperation } from '../core/types';
+import type { LiveEvent, Account, ApiRequest, ApiResponse, Auth, CloudProvider, Flow, FlowStepResult, JwtInfo, KronoError, MetricsSnapshot, ProviderStatus, SoapVersion, Stage, StressConfig, StressProfile, StressReport, WsdlInfo, WsdlOperation } from '../core/types';
 
 /** Versión publicada en GitHub más nueva que la instalada. */
 export interface UpdateInfo {
@@ -35,6 +35,11 @@ export const api = {
   buildSoapEnvelope: (operation: WsdlOperation, version: SoapVersion, values: Vars) =>
     call<string>('build_soap_envelope', { operation, version, values }),
 
+  wsConnect: (id: string, url: string, headers: { key: string; value: string; enabled: boolean }[]) => call<void>('ws_connect', { id, url, headers }),
+  wsSend: (id: string, text: string) => call<void>('ws_send', { id, text }),
+  wsClose: (id: string) => call<void>('ws_close', { id }),
+  onLiveEvent: (handler: (e: LiveEvent) => void): Promise<UnlistenFn> => listen<LiveEvent>('live://event', (e) => handler(e.payload)),
+
   runFlow: (flow: Flow, variables: Vars) => call<FlowStepResult[]>('run_flow', { flow, variables }),
   onFlowStep: (handler: (step: FlowStepResult) => void): Promise<UnlistenFn> =>
     listen<FlowStepResult>('flow://step', (e) => handler(e.payload)),
@@ -54,6 +59,8 @@ export const api = {
   exportWorkspace: (path: string) => call<void>('export_workspace', { path }),
   importWorkspace: (path: string) => call<number>('import_workspace', { path }),
   writeTextFile: (path: string, content: string) => call<void>('write_text_file', { path, content }),
+  readDataFile: (path: string) => call<unknown>('read_data_file', { path }),
+  readTextFile: (path: string) => call<string>('read_text_file', { path }),
 
   decodeJwt: (token: string) => call<JwtInfo>('decode_jwt', { token }),
   cloudProviders: () => call<ProviderStatus[]>('cloud_providers'),

@@ -45,7 +45,7 @@ export function Home() {
     e.preventDefault();
     const value = url.trim();
     if (!value) return;
-    quickRequest('rest', /^https?:\/\//i.test(value) ? value : `https://${value}`);
+    quickRequest('rest', /^(https?:\/\/|curl\s)/i.test(value) ? value : `https://${value}`);
   };
 
   const QUICK: { label: string; run: () => void }[] = [

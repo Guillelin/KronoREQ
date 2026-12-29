@@ -11,6 +11,8 @@ export interface StressForm {
   rampUpSecs: number;
   thresholds: Threshold[];
   abortOnFail: boolean;
+  continueOnError: boolean;
+  requestTimeoutMs: number;
 }
 
 interface StressState {
@@ -43,6 +45,8 @@ export const useStressStore = create<StressState>((set, get) => ({
       { metric: 'errorRate', percent: 95, max: 0.01 },
     ],
     abortOnFail: true,
+    continueOnError: true,
+    requestTimeoutMs: 0,
   },
   series: [],
   report: null,

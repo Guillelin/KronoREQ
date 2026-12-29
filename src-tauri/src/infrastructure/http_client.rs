@@ -1,8 +1,9 @@
+use base64::Engine;
 use std::error::Error as _;
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
-use reqwest::multipart::Form;
+use reqwest::multipart::{Form, Part};
 use reqwest::{Client, Method, Url};
 use serde_json::Value;
 
@@ -14,7 +15,9 @@ use crate::domain::ports::protocol_executor::TokenFetcher;
 pub enum HttpBody {
     Empty,
     Text(String),
-    Multipart(Vec<(String, String)>),
+    Bytes(Vec<u8>),
+    /// (nombre, valor); si `file` trae bytes y nombre de archivo, el campo se adjunta como archivo.
+    Multipart(Vec<(String, String, Option<(String, Vec<u8>)>)>),
 }
 
 /// Cliente reqwest compartido: un solo pool de conexiones para requests, flujos y VUs.
@@ -53,13 +56,18 @@ impl HttpClient {
         builder = match body {
             HttpBody::Empty => builder,
             HttpBody::Text(text) => builder.body(text),
-            HttpBody::Multipart(fields) => builder.multipart(fields.into_iter().fold(Form::new(), |f, (k, v)| f.text(k, v))),
+            HttpBody::Bytes(bytes) => builder.body(bytes),
+            HttpBody::Multipart(fields) => builder.multipart(fields.into_iter().fold(Form::new(), |form, (key, value, file)| match file {
+                Some((name, bytes)) => form.part(key, Part::bytes(bytes).file_name(name)),
+                None => form.text(key, value),
+            })),
         };
 
         let start = Instant::now();
         let response = builder.send().await.map_err(map_error)?;
         let ttfb = start.elapsed();
         let status = response.status();
+        let content_type = response.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_ascii_lowercase();
         let headers = response
             .headers()
             .iter()
@@ -67,6 +75,8 @@ impl HttpClient {
             .collect();
         let bytes = response.bytes().await.map_err(map_error)?;
         let total = start.elapsed();
+        let binary = ["image/", "audio/", "video/", "application/pdf", "application/octet-stream"].iter().any(|t| content_type.starts_with(t))
+            || std::str::from_utf8(&bytes).is_err();
 
         Ok(ApiResponse {
             status: status.as_u16(),
@@ -75,6 +85,7 @@ impl HttpClient {
             body: String::from_utf8_lossy(&bytes).into_owned(),
             size_bytes: bytes.len(),
             timings: Timings { ttfb_ms: millis(ttfb), download_ms: millis(total - ttfb), total_ms: millis(total) },
+            body_base64: binary.then(|| base64::engine::general_purpose::STANDARD.encode(&bytes)),
             ..Default::default()
         })
     }

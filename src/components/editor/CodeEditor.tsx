@@ -2,13 +2,18 @@ import Editor, { loader } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import JsonWorker from 'monaco-editor/language/json/json.worker?worker';
+import TsWorker from 'monaco-editor/language/typescript/ts.worker?worker';
 import { useUiStore } from '../../store/useUiStore';
 
 // Monaco local (sin CDN): la app debe funcionar sin internet.
-self.MonacoEnvironment = { getWorker: (_id, label) => (label === 'json' ? new JsonWorker() : new EditorWorker()) };
+// JavaScript (scripts pm.*) necesita el worker de TypeScript para el autocompletado y los errores de sintaxis.
+self.MonacoEnvironment = {
+  getWorker: (_id, label) => (label === 'json' ? new JsonWorker() : label === 'typescript' || label === 'javascript' ? new TsWorker() : new EditorWorker()),
+};
 loader.config({ monaco });
 
-export type EditorLanguage = 'json' | 'xml' | 'graphql' | 'javascript' | 'protobuf' | 'plaintext';
+// Además de las propias, cualquier lenguaje que Monaco conozca (python, go, shell…) para el código generado.
+export type EditorLanguage = 'json' | 'xml' | 'graphql' | 'javascript' | 'protobuf' | 'plaintext' | (string & {});
 
 interface Props {
   value: string;

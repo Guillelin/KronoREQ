@@ -23,6 +23,12 @@ function authText(auth: Auth): string {
       return `OAuth2 client credentials (token: ${auth.tokenUrl}, client_id ${mask(auth.clientId)}, scope «${auth.scope}»)`;
     case 'wsSecurity':
       return `WS-Security UsernameToken (usuario ${mask(auth.username)})`;
+    case 'digest':
+      return `Digest (usuario ${mask(auth.username)}, clave ${HIDDEN})`;
+    case 'awsSigV4':
+      return `AWS Signature v4 (región ${auth.region}, servicio ${auth.service}, access key ${mask(auth.accessKey)}, secreto ${HIDDEN})`;
+    case 'jwt':
+      return `JWT ${auth.algorithm} firmado al enviar (secreto ${HIDDEN}), como Bearer`;
   }
 }
 

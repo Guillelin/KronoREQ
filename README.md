@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-0.1.1-5eead4" alt="Versión 0.1.1">
+  <img src="https://img.shields.io/badge/versión-0.2.0-5eead4" alt="Versión 0.2.0">
   <img src="https://img.shields.io/badge/Tauri-2-24c8db" alt="Tauri 2">
   <img src="https://img.shields.io/badge/Rust-estable-e5b454" alt="Rust estable">
   <img src="https://img.shields.io/badge/React-19-4cc3e8" alt="React 19">
@@ -28,13 +28,17 @@ KronoREQ es un cliente de APIs de escritorio para REST, GraphQL y SOAP, con fluj
 
 | | |
 |---|---|
-| **Empezar en un segundo** | El **Inicio** retoma tus requests recientes, avisa de lo que falló y crea una request con solo pegar una URL. |
-| **Probar cualquier API** | REST, GraphQL (con introspección) y SOAP, que importa el WSDL y arma el sobre por ti. |
-| **Organizar sin repetirte** | Colecciones y carpetas con auth heredable: Bearer, API key, Basic, OAuth 2 y WS-Security. |
+| **Empezar en un segundo** | El **Inicio** retoma tus requests recientes, avisa de lo que falló y crea una request con solo pegar una URL o un comando cURL. |
+| **Probar cualquier API** | REST, GraphQL (con introspección), SOAP (importa el WSDL y arma el sobre), WebSocket, Socket.IO y servidores MCP. |
+| **Traer lo que ya tienes** | Importa colecciones de Postman (v1, v2.0, v2.1, entornos y exportación completa), OpenAPI 3, Swagger 2, HAR, Insomnia y Bruno, en JSON o YAML. |
+| **Organizar sin repetirte** | Colecciones y carpetas con auth heredable: Bearer, API key, Basic, Digest, OAuth 2, JWT firmado (HS256/384/512), AWS Signature v4 y WS-Security. |
 | **Variables que se llenan solas** | Entornos con `{{variables}}` y extractores por JSONPath, XPath o header que guardan valores de la respuesta. |
-| **Validar sin código** | Aserciones visuales de status, tiempo, campos y contenido, con el detalle de cada una. |
-| **Encadenar pasos** | **Flujos** que pasan el token o el id de un paso al siguiente y se detienen si algo falla. |
-| **Ponerlas bajo carga** | Usuarios virtuales, metas en porcentaje y detención automática si no se cumplen. [Más abajo](#pruebas-de-estrés). |
+| **Validar sin código… o con código** | Aserciones visuales de status, tiempo, campos y contenido, o scripts en JavaScript antes y después de enviar con la API `pm.*` de Postman (`pm.test`, `pm.expect`, variables y consola). |
+| **Ver cualquier respuesta** | JSON con filtro por ruta (`$.items[*].id`) y sin perder dígitos en números grandes; vista previa de HTML, imágenes, PDF, audio y video. |
+| **Enviar archivos** | Un archivo como cuerpo o adjunto en campos form-data. |
+| **Llevar la request a tu código** | Genera el código en 22 lenguajes y librerías: cURL, HTTPie, wget, PowerShell, fetch, axios, Python, Go, Java, Kotlin, C#, PHP, Ruby, Swift, Rust, Dart, C, R y HTTP. |
+| **Encadenar pasos** | **Flujos** que pasan el token o el id de un paso al siguiente, con pausa entre pasos, datos desde CSV o JSON (una vuelta por fila), «Repetir fallidos» y resultados exportables. |
+| **Ponerlas bajo carga** | Usuarios virtuales, metas en porcentaje, detención automática y qué hacer ante caídas o timeouts. [Más abajo](#pruebas-de-estrés). |
 | **Llevarlo a CI/CD** | Exporta la prueba como script k6 o como pipeline de GitHub Actions o Azure DevOps. |
 | **Ver cómo va todo** | **Reportes** del historial: envíos por día, % de éxito, promedio y p95 de cada request. |
 | **Darle contexto a tu IA** | Genera un documento con tus APIs para Claude, Copilot u otro agente, con los secretos ocultos. |
@@ -53,6 +57,8 @@ Y te acompaña **Krono**, que envía tu request, celebra cuando todo sale bien y
 | REST | ✓ | JSON, XML, texto o form-data; árbol de la respuesta; tiempos por fase |
 | GraphQL | ✓ | Introspección del esquema y variables |
 | SOAP 1.1 y 1.2 | ✓ | Importa el WSDL, arma el sobre y muestra los SOAP Fault |
+| WebSocket y Socket.IO | ✓ | Conexión en vivo, mensajes o eventos, y el tráfico con búsqueda |
+| MCP (Streamable HTTP) | ✓ | Se conecta, lista las herramientas del servidor y las llama con argumentos JSON |
 | gRPC | – | El editor ya captura `.proto`, servicio y mensaje; el envío llega en una próxima versión |
 
 Los tokens JWT de las respuestas se pueden inspeccionar: encabezado, contenido y vencimiento.
@@ -70,6 +76,15 @@ Elige la request, cuántos usuarios virtuales simular y cuándo se considera que
 | **3. Cuándo falla** | Metas como «el 95 % responde en menos de 500 ms», el promedio máximo y el límite de fallas en % |
 
 Si activas **Detener y reprobar**, la prueba se corta sola en cuanto se incumple una meta y dice cuál fue. Desde el segundo 5 y con al menos 20 requests, para que un arranque lento no la haga fallar.
+
+**Seguir la prueba ante caídas o timeouts** decide qué pasa si el servidor se cae (sin conexión o error 5xx) o una request supera el **tiempo máximo por request**:
+
+| Casilla | Qué pasa |
+|---|---|
+| Activa (por defecto) | La caída se cuenta como falla y la prueba sigue hasta el final |
+| Desactivada | La primera caída o timeout mata la prueba, que sale reprobada con el motivo |
+
+El script k6 exportado hace lo mismo (`exec.test.abort()`).
 
 ### En tu pipeline
 
@@ -163,7 +178,8 @@ npm run tauri build    # ejecutable e instaladores del sistema actual
 
 ```sh
 npm run typecheck      # tipos del frontend
-npm run test:rust      # backend: motor de carga, k6, pipelines, SOAP, variables, almacenamiento
+npm run test:rust      # backend: motor de carga, k6, pipelines, SOAP, auth, WebSocket, archivos, almacenamiento
+npm run test:core      # frontend: importadores, código generado, CSV, Socket.IO, visor JSON, scripts pm.* y MCP
 ```
 
 **Respaldo en la nube.** Google Drive y OneDrive necesitan registrar la app una vez en cada proveedor. Los pasos están en [docs/cuentas-oauth.md](docs/cuentas-oauth.md). Sin ese registro, esos botones aparecen deshabilitados y todo lo demás funciona igual.

@@ -112,7 +112,7 @@ function FolderNode({ collectionId, folder, depth }: { collectionId: string; fol
               <div className={`group flex items-center gap-2 rounded py-0.5 pr-1 text-xs ${r.id === activeId ? 'bg-raised' : 'hover:bg-raised'}`} style={{ paddingLeft: (depth + 1) * 12 + 8 }}>
                 <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => openRequest(r.id)}>
                   <span className={`w-10 shrink-0 text-[10px] font-bold ${r.protocol === 'rest' ? (METHOD_COLOR[r.method] ?? 'text-muted') : 'text-muted'}`}>
-                    {r.protocol === 'rest' ? r.method : PROTOCOL_LABEL[r.protocol]}
+                    {r.protocol === 'rest' ? r.method : r.protocol === 'websocket' ? 'WS' : PROTOCOL_LABEL[r.protocol]}
                   </span>
                   <InlineEdit value={r.name} onSave={(name) => rename(collectionId, r.id, name)} />
                 </button>

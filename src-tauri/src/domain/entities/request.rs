@@ -10,6 +10,10 @@ pub enum Protocol {
     Graphql,
     Soap,
     Grpc,
+    /// Conexión en vivo: no pasa por el pipeline de request/respuesta (ver commands::live_cmd).
+    Websocket,
+    /// Servidor MCP: la UI arma los mensajes JSON-RPC y los envía como requests REST.
+    Mcp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -18,6 +22,9 @@ pub struct KeyValue {
     pub value: String,
     #[serde(default = "enabled_by_default")]
     pub enabled: bool,
+    /// Solo en form-data: `value` es la ruta de un archivo que se adjunta.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub file: bool,
 }
 
 fn enabled_by_default() -> bool {
@@ -26,7 +33,7 @@ fn enabled_by_default() -> bool {
 
 impl KeyValue {
     pub fn new(key: impl Into<String>, value: impl Into<String>) -> Self {
-        Self { key: key.into(), value: value.into(), enabled: true }
+        Self { key: key.into(), value: value.into(), enabled: true, file: false }
     }
 }
 
@@ -38,15 +45,17 @@ pub enum Body {
     Json(String),
     Xml(String),
     Raw(String),
-    /// multipart/form-data con campos de texto.
+    /// multipart/form-data con campos de texto o archivos.
     Form(Vec<KeyValue>),
+    /// El contenido de un archivo, tal cual (la ruta va en `content`).
+    File(String),
 }
 
 impl Body {
     pub fn text(&self) -> &str {
         match self {
             Body::Json(t) | Body::Xml(t) | Body::Raw(t) => t,
-            Body::None | Body::Form(_) => "",
+            Body::None | Body::Form(_) | Body::File(_) => "",
         }
     }
 }

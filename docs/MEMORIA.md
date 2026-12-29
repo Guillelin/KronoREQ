@@ -1,7 +1,7 @@
 # Memoria técnica de KronoREQ
 
 Qué se ha construido, por qué se hizo así y qué falta. Dirigida a quien mantenga el proyecto.
-Actualizada el 28 de diciembre de 2026, versión 0.1.1.
+Actualizada el 29 de diciembre de 2026, versión 0.2.0.
 
 ## Estado
 
@@ -40,6 +40,18 @@ Versión 0.1.1:
 
 16. **Pantalla completa en cualquier resolución.** El Inicio, sus páginas y los flujos ya no tienen un ancho máximo: ocupan toda la ventana y la columna lateral crece en proporción.
 17. **Versión en un solo lugar.** La barra de estado y el script k6 la leen de `package.json` y `Cargo.toml`.
+
+Versión 0.2.0 (funciones de API Client, apic.puter.com):
+
+18. **Seguir ante caídas o timeouts.** En estrés, una casilla decide si una caída (sin conexión, 5xx) o un timeout cuenta como falla y la prueba sigue, o si la mata. Tiempo máximo por request configurable. El k6 exportado usa `exec.test.abort()`.
+19. **Importar de otras herramientas.** Postman v1/v2.0/v2.1, entornos y exportación completa; OpenAPI 3 y Swagger 2 (con `$ref`, ejemplos y seguridad); HAR; Insomnia v4; Bruno (JSON). Pegar un cURL en la barra de URL o en el Inicio arma la request.
+20. **Generar código** en 22 lenguajes y librerías, con la auth y las variables resueltas (opcional).
+21. **Flujos con datos.** Pausa entre pasos, una iteración por fila de un CSV o JSON, «Repetir fallidos» desde el primer paso fallido y resultados en CSV o JSON.
+22. **WebSocket y Socket.IO.** Conexión en vivo desde Rust (`tokio-tungstenite`); Socket.IO (Engine.IO v4) se arma en la UI sobre el WebSocket. Registro con búsqueda.
+23. **MCP.** Cliente de Model Context Protocol sobre Streamable HTTP: `initialize`, `tools/list` y `tools/call`, con respuestas JSON o SSE.
+24. **Más auth.** Digest (MD5/SHA-256, pide el desafío con HEAD), AWS Signature v4 y JWT firmado HS256/384/512.
+25. **Scripts `pm.*`.** JavaScript antes y después de enviar, compatible con lo más usado de Postman (`pm.test`, `pm.expect`, `pm.response`, `pm.request`, variables, `tests[...]`). Corren en un Web Worker con 5 s de límite.
+26. **Archivos y vista previa.** Cuerpo desde un archivo y adjuntos en form-data; vista previa de HTML (sin scripts), imágenes, PDF, audio y video; filtro JSON por ruta y enteros grandes sin perder dígitos.
 
 ## Decisiones
 
@@ -81,6 +93,8 @@ La misma de KronoGit, para facilitar que otros usen y adapten KronoREQ conservan
 | Con errores inmediatos el motor dejaba de medir | Una iteración que falla sin esperar nada no cede el hilo y acapara el runtime | `tokio::task::yield_now()` después de cada iteración |
 | Un valor `${{ … }}` en una variable rompería el pipeline exportado | GitHub y Azure evalúan `${{` en todo el YAML | Se escribe `${\{`, que JavaScript lee igual |
 | En Linux no se generaba ningún instalador | `bundle.targets` listaba solo formatos de Windows y macOS | `"targets": "all"` |
+| La pantalla de WebSocket se colgaba al abrirla | El selector del store devolvía un `[]` nuevo en cada lectura y React re-renderizaba sin fin | Una constante para la lista vacía |
+| El editor de scripts JavaScript llenaba la consola de errores | Monaco no tenía el worker de TypeScript que usa para JavaScript | Se registra `ts.worker` para `javascript` y `typescript` |
 
 ## Límites conocidos
 
@@ -92,15 +106,19 @@ La misma de KronoGit, para facilitar que otros usen y adapten KronoREQ conservan
 - **El contexto para agentes se genera en español**, sea cual sea el idioma de la app.
 - **Azure DevOps reemplaza `$(variable)`** en el script embebido si existe una variable del pipeline con ese nombre.
 - **Los archivos exportados incluyen los secretos** de las requests tal como están.
+- **Los scripts `pm.*` corren solo al enviar desde el editor**, no en flujos ni en pruebas de estrés. No hay `pm.sendRequest` ni `require()`.
+- **Digest, AWS v4 y JWT se firman una vez por request preparada**: en estrés, todos los VUs reusan la misma firma (un nonce Digest de un solo uso fallará).
+- **MQTT no está.** Tampoco el jar de cookies persistente ni el autocompletado de `{{variables}}`.
 
 ## Pendiente
 
-1. Transporte gRPC (`tonic` + `prost-reflect`).
-2. Registrar la app en Google y Microsoft y cargar los client IDs como secretos del repositorio ([cuentas-oauth.md](cuentas-oauth.md)).
-3. Probar los instaladores de Windows y Linux, y correr los pipelines exportados en GitHub y Azure.
-4. Pruebas del frontend (`vitest`) para `core/reports.ts` y `core/agentContext.ts`, que hoy se verificaron a mano.
-5. Guardar los resultados de las pruebas de estrés para verlos en Reportes.
-6. Firmar los instaladores y pasar al plugin de actualización de Tauri.
+1. Transporte gRPC (`tonic` + `prost-reflect`) y MQTT (`rumqttc`).
+2. Scripts `pm.*` también en flujos; jar de cookies; autocompletado de `{{variables}}`.
+3. Registrar la app en Google y Microsoft y cargar los client IDs como secretos del repositorio ([cuentas-oauth.md](cuentas-oauth.md)).
+4. Probar los instaladores de Windows y Linux, y correr los pipelines exportados en GitHub y Azure.
+5. Sumar `core/reports.ts` y `core/agentContext.ts` a `npm run test:core` (hoy cubre importadores, generación de código, CSV, Socket.IO, visor JSON, scripts y MCP).
+6. Guardar los resultados de las pruebas de estrés para verlos en Reportes.
+7. Firmar los instaladores y pasar al plugin de actualización de Tauri.
 
 ## Guía para cambios frecuentes
 

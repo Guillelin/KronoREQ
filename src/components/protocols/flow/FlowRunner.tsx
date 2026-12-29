@@ -1,7 +1,10 @@
+import { open, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { useState } from 'react';
-import { PROTOCOL_LABEL } from '../../../core/factories';
+import { iterationPassed, parseCsv, resultRows, rowsFromJson, toCsv } from '../../../core/dataset';
+import { isRequestResponse, PROTOCOL_LABEL } from '../../../core/factories';
 import { allRequests, inheritedAuth } from '../../../core/tree';
-import type { Flow, FlowStep } from '../../../core/types';
+import type { Flow, FlowStep, KronoError } from '../../../core/types';
+import { api } from '../../../services/tauriApi';
 import { useStored } from '../../../hooks/useStored';
 import { useWorkspace } from '../../../hooks/useWorkspace';
 import { t } from '../../../i18n';
@@ -65,7 +68,8 @@ export function FlowRunner() {
 }
 
 function FlowEditor({ flow }: { flow: Flow }) {
-  const { save, addStep, run, running, results, error } = useFlowStore();
+  const { save, addStep, run, rerunFailed, running, results, iterations, error } = useFlowStore();
+  const notify = useUiStore((s) => s.notify);
   const { exportItems } = useWorkspace();
   const collections = useCollectionStore((s) => s.collections);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -81,6 +85,32 @@ function FlowEditor({ flow }: { flow: Flow }) {
     if (fresh) setSteps(flow.steps.map((s) => (s.id === step.id ? { ...s, request: structuredClone(fresh), inheritedAuth: inheritedAuth(collections, fresh.id) } : s)));
   };
   const lastResult = [...flow.steps].reverse().map((s) => results[s.id]).find(Boolean);
+  const rows = flow.data?.rows.length ?? 0;
+  const failed = iterations.filter((it) => !iterationPassed(it, flow.steps.length)).length;
+
+  const loadData = async () => {
+    const path = await open({ multiple: false, filters: [{ name: 'CSV / JSON', extensions: ['csv', 'json'] }] });
+    if (!path) return;
+    try {
+      const data = path.toLowerCase().endsWith('.json') ? rowsFromJson(await api.readDataFile(path)) : parseCsv(await api.readTextFile(path));
+      save({ ...flow, data: { name: path.split(/[\\/]/).pop() ?? path, rows: data } });
+      notify(t('flow.dataLoaded', { n: data.length }));
+    } catch (e) {
+      notify(e instanceof Error ? e.message : explainError(e as KronoError).message, 'err');
+    }
+  };
+
+  const exportResults = async () => {
+    const path = await saveDialog({ defaultPath: `${flow.name}-resultados.csv`, filters: [{ name: 'CSV', extensions: ['csv'] }, { name: 'JSON', extensions: ['json'] }] });
+    if (!path) return;
+    const table = resultRows(iterations, Object.fromEntries(flow.steps.map((s) => [s.id, s.request.name])));
+    try {
+      await api.writeTextFile(path, path.toLowerCase().endsWith('.json') ? JSON.stringify({ flow: flow.name, at: new Date().toISOString(), results: table }, null, 2) : toCsv(table));
+      notify(t('stress.k6Saved', { path }));
+    } catch (e) {
+      notify(explainError(e as KronoError).message, 'err');
+    }
+  };
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -93,9 +123,27 @@ function FlowEditor({ flow }: { flow: Flow }) {
         <button type="button" className="btn ml-auto text-xs" onClick={() => useUiStore.getState().setHelpOpen(true, 'flow')}>📘 {t('tutorial.open')}</button>
         <button type="button" className="btn text-xs" onClick={() => void exportItems(flow.name, { flow: [flow] })}>{t('flow.export')}</button>
         <button type="button" className="btn btn-primary" disabled={running || !flow.steps.length} onClick={() => run(flow)}>
-          {running ? t('flow.running') : t('flow.run')}
+          {running ? t('flow.running') : rows > 1 ? t('flow.runRows', { n: rows }) : t('flow.run')}
         </button>
       </header>
+      <div className="flex flex-wrap items-center gap-4 text-xs">
+        <label className="flex items-center gap-2" title={t('flow.delayHelp')}>
+          <span className="text-muted">{t('flow.delay')}</span>
+          <input type="number" min={0} step={100} className="input w-24" value={flow.delayMs ?? 0} onChange={(e) => save({ ...flow, delayMs: Math.max(0, Number(e.target.value) || 0) })} />
+        </label>
+        <span className="flex items-center gap-2" title={t('flow.dataHelp')}>
+          <span className="text-muted">{t('flow.data')}</span>
+          {flow.data ? (
+            <>
+              <span className="font-mono">{flow.data.name}</span>
+              <span className="text-muted">({t('flow.rows', { n: flow.data.rows.length })}: {Object.keys(flow.data.rows[0] ?? {}).map((k) => `{{${k}}}`).join(' ')})</span>
+              <button type="button" className="text-muted hover:text-err" aria-label={t('flow.removeData')} onClick={() => save({ ...flow, data: null })}>×</button>
+            </>
+          ) : (
+            <button type="button" className="btn text-xs" onClick={loadData}>{t('flow.loadData')}</button>
+          )}
+        </span>
+      </div>
       {error && <ErrorCard error={error} />}
 
       <ol className="flex flex-col gap-2" aria-label={t('flow.steps')}>
@@ -149,7 +197,7 @@ function FlowEditor({ flow }: { flow: Flow }) {
           <option value="" disabled>{t('flow.choose')}</option>
           {collections.map((c) => (
             <optgroup key={c.id} label={c.name}>
-              {allRequests(c).map((r) => (
+              {allRequests(c).filter(isRequestResponse).map((r) => (
                 <option key={r.id} value={r.id}>{PROTOCOL_LABEL[r.protocol]} · {r.name}</option>
               ))}
             </optgroup>
@@ -157,6 +205,31 @@ function FlowEditor({ flow }: { flow: Flow }) {
         </select>
         <DidacticTooltip lesson={topic('variables')} />
       </label>
+
+      {iterations.length > 0 && (
+        <section aria-label={t('flow.iterations')} className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <h3 className="label">{t('flow.iterations')}</h3>
+            <span className={`text-xs ${failed ? 'text-err' : 'text-ok'}`}>{t('flow.iterationsSummary', { ok: iterations.length - failed, n: iterations.length })}</span>
+            {failed > 0 && <button type="button" className="btn ml-auto text-xs" disabled={running} onClick={() => rerunFailed(flow)}>{t('flow.rerunFailed')}</button>}
+            <button type="button" className={`btn text-xs ${failed ? '' : 'ml-auto'}`} disabled={running} onClick={exportResults}>{t('flow.exportResults')}</button>
+          </div>
+          {iterations.length > 1 && (
+            <ul className="flex max-h-48 flex-col gap-0.5 overflow-auto rounded-md border border-border bg-panel p-2 font-mono text-xs">
+              {iterations.map((it, i) => {
+                const ok = iterationPassed(it, flow.steps.length);
+                const bad = it.results.find((r) => !r.passed);
+                return (
+                  <li key={i} className={ok ? 'text-ok' : 'text-err'}>
+                    {ok ? '✓' : '✗'} #{i + 1} {Object.values(it.row).slice(0, 3).join(' · ')}
+                    {bad && <span className="text-muted"> — {flow.steps[bad.index]?.request.name}: {bad.response ? bad.response.status : t('flow.error')}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
       {lastResult && (
         <section aria-label={t('flow.finalVars')}>

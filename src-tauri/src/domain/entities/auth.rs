@@ -21,6 +21,13 @@ pub enum Auth {
     #[serde(rename = "oauth2")]
     OAuth2 { token_url: String, client_id: String, client_secret: String, scope: String },
     WsSecurity { username: String, password: String },
+    /// Se calcula con el desafío del servidor (una request previa sin credenciales).
+    Digest { username: String, password: String },
+    /// AWS Signature v4: firma método, URL, headers y cuerpo.
+    #[serde(rename = "awsSigV4")]
+    AwsSigV4 { access_key: String, secret_key: String, session_token: String, region: String, service: String },
+    /// Genera y firma un JWT (HS256/384/512) con el payload dado y lo envía como Bearer.
+    Jwt { algorithm: String, secret: String, payload: String },
 }
 
 /// Resuelve la herencia: la propia auth gana; si es `Inherit`, sube por los

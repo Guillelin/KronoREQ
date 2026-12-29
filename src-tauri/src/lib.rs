@@ -17,6 +17,7 @@ use domain::ports::protocol_executor::ProtocolExecutor;
 use domain::ports::storage_repo::StorageRepository;
 use domain::ports::sync_repo::SyncRepository;
 use infrastructure::http_client::HttpClient;
+use infrastructure::protocols::websocket::WebSocketHub;
 use infrastructure::protocols::{graphql_executor::GraphqlExecutor, grpc_executor::GrpcExecutor, rest_executor::RestExecutor, soap_executor::SoapExecutor};
 use infrastructure::cloud::CloudSync;
 use infrastructure::storage::sqlite_repo::SqliteRepository;
@@ -31,6 +32,7 @@ pub struct AppState {
     pub runner: Arc<dyn LoadRunner>,
     pub stress_cancel: Mutex<Option<Arc<AtomicBool>>>,
     pub update: Mutex<Option<UpdateInfo>>,
+    pub websockets: WebSocketHub,
 }
 
 fn build_state(storage: Arc<dyn StorageRepository>) -> AppState {
@@ -49,6 +51,7 @@ fn build_state(storage: Arc<dyn StorageRepository>) -> AppState {
         http,
         stress_cancel: Mutex::new(None),
         update: Mutex::new(None),
+        websockets: WebSocketHub::default(),
     }
 }
 
@@ -70,6 +73,9 @@ pub fn run() {
             commands::soap_cmd::load_wsdl,
             commands::soap_cmd::build_soap_envelope,
             commands::flow_cmd::run_flow,
+            commands::live_cmd::ws_connect,
+            commands::live_cmd::ws_send,
+            commands::live_cmd::ws_close,
             commands::stress_cmd::start_stress_test,
             commands::stress_cmd::stop_stress_test,
             commands::stress_cmd::preview_stages,
@@ -81,6 +87,8 @@ pub fn run() {
             commands::storage_cmd::export_workspace,
             commands::storage_cmd::import_workspace,
             commands::storage_cmd::write_text_file,
+            commands::storage_cmd::read_data_file,
+            commands::storage_cmd::read_text_file,
             commands::auth_cmd::decode_jwt,
             commands::auth_cmd::cloud_providers,
             commands::auth_cmd::cloud_sign_in,

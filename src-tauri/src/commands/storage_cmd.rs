@@ -44,3 +44,29 @@ pub fn import_workspace(state: State<'_, AppState>, path: PathBuf) -> KronoResul
 pub fn write_text_file(path: PathBuf, content: String) -> KronoResult<()> {
     std::fs::write(&path, content).map_err(|e| KronoError::Storage(format!("no se pudo escribir {}: {e}", path.display())))
 }
+
+/// Texto plano (p. ej. el CSV de datos de un flujo).
+#[tauri::command]
+pub fn read_text_file(path: PathBuf) -> KronoResult<String> {
+    std::fs::read_to_string(&path).map_err(|e| KronoError::Storage(format!("no se pudo leer {}: {e}", path.display())))
+}
+
+/// Lee un archivo de otra herramienta (Postman, OpenAPI, HAR, Insomnia…) en JSON o YAML.
+/// YAML es un superconjunto de JSON, así que un solo parser sirve para ambos.
+#[tauri::command]
+pub fn read_data_file(path: PathBuf) -> KronoResult<Value> {
+    let text = std::fs::read_to_string(&path).map_err(|e| KronoError::Storage(format!("no se pudo leer {}: {e}", path.display())))?;
+    serde_yaml::from_str(&text).map_err(|e| KronoError::Parse(e.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn yaml_with_numeric_keys_reads_as_json() {
+        let dir = std::env::temp_dir().join(format!("kronoreq-yaml-{}", std::process::id()));
+        std::fs::write(&dir, "openapi: 3.0.0\npaths:\n  /a:\n    get:\n      responses:\n        200:\n          description: ok\n").unwrap();
+        let value = super::read_data_file(dir.clone()).unwrap();
+        std::fs::remove_file(dir).ok();
+        assert!(value["paths"]["/a"]["get"]["responses"]["200"].is_object(), "{value}");
+    }
+}

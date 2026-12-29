@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { PROTOCOL_LABEL } from '../../../core/factories';
+import { isRequestResponse, PROTOCOL_LABEL } from '../../../core/factories';
 import { allRequests } from '../../../core/tree';
 import type { Stage, Threshold } from '../../../core/types';
 import { useStored } from '../../../hooks/useStored';
 import { useStressRunner, type ExportTarget } from '../../../hooks/useStressRunner';
 import { t } from '../../../i18n';
-import { profile, PROFILE_IDS, topic, type Lesson } from '../../../services/education';
+import { explainError, profile, PROFILE_IDS, topic, type Lesson } from '../../../services/education';
 import { api } from '../../../services/tauriApi';
 import { useCollectionStore } from '../../../store/useCollectionStore';
 import { STRESS_DOC_ID, useStressStore } from '../../../store/useStressStore';
@@ -45,7 +45,7 @@ export function StressPanel() {
   const last = series[series.length - 1];
   const options = collections.map((c) => (
     <optgroup key={c.id} label={c.name}>
-      {allRequests(c).map((r) => (
+      {allRequests(c).filter(isRequestResponse).map((r) => (
         <option key={r.id} value={r.id}>{PROTOCOL_LABEL[r.protocol]} · {r.name}</option>
       ))}
     </optgroup>
@@ -132,6 +132,11 @@ export function StressPanel() {
             {report.abortedBy && (
               <p role="alert" className="mb-2 rounded border border-err/40 bg-err/10 p-2 text-xs text-err">
                 {t('stress.aborted', { s: report.summary.elapsedSecs.toFixed(0), goal: goalText(report.abortedBy.threshold), actual: actualText(report.abortedBy.threshold, report.abortedBy.actual) })}
+              </p>
+            )}
+            {report.stoppedByError && (
+              <p role="alert" className="mb-2 rounded border border-err/40 bg-err/10 p-2 text-xs text-err">
+                {t('stress.crashed', { s: report.summary.elapsedSecs.toFixed(0), reason: explainError(report.stoppedByError).message })}
               </p>
             )}
             <ul className="text-xs">
@@ -248,6 +253,18 @@ export function StressPanel() {
                       <strong className="text-fg">{t('stress.autoAbort')}</strong>
                       <span className="block text-muted">{t('stress.autoAbortHelp', { s: 5, n: 20 })}</span>
                     </span>
+                  </label>
+                  <label className="flex items-start gap-2 rounded-md border border-border bg-raised p-3 text-xs">
+                    <input type="checkbox" className="mt-0.5" checked={form.continueOnError} onChange={(e) => update({ continueOnError: e.target.checked })} />
+                    <span>
+                      <strong className="text-fg">{t('stress.continueOnError')}</strong>
+                      <span className="block text-muted">{form.continueOnError ? t('stress.continueOnHelp') : t('stress.continueOffHelp')}</span>
+                    </span>
+                  </label>
+                  <label className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-muted">{t('stress.timeout')}</span>
+                    <input type="number" min={0} step={500} className="input w-28" value={form.requestTimeoutMs} onChange={(e) => update({ requestTimeoutMs: Math.max(0, Number(e.target.value) || 0) })} />
+                    <span className="text-muted">{t('stress.timeoutHelp')}</span>
                   </label>
                 </Step>
               </div>

@@ -5,7 +5,7 @@ import { topic } from '../../services/education';
 import { JwtInspector } from '../response/JwtInspector';
 import { DidacticTooltip } from './DidacticTooltip';
 
-const TYPES: AuthType[] = ['inherit', 'none', 'bearer', 'apiKey', 'basic', 'oauth2', 'wsSecurity'];
+const TYPES: AuthType[] = ['inherit', 'none', 'bearer', 'apiKey', 'basic', 'digest', 'oauth2', 'jwt', 'awsSigV4', 'wsSecurity'];
 
 function Field({ label, value, onChange, secret = false }: { label: string; value: string; onChange: (v: string) => void; secret?: boolean }) {
   return (
@@ -55,15 +55,42 @@ export function AuthConfigPanel({ auth, onChange, allowInherit = true }: { auth:
           </label>
         </>
       )}
-      {(auth.type === 'basic' || auth.type === 'wsSecurity') && (
+      {(auth.type === 'basic' || auth.type === 'wsSecurity' || auth.type === 'digest') && (
         <>
           <Field label={t('auth.username')} value={auth.username} onChange={(v) => set('username', v)} />
           <Field label={t('auth.password')} value={auth.password} onChange={(v) => set('password', v)} secret />
+          {auth.type === 'digest' && <p className="text-xs text-muted">{t('auth.digestHelp')}</p>}
           {auth.type === 'wsSecurity' && (
             <p className="flex items-center gap-2 text-xs text-muted">
               {t('auth.wsHelp')} <DidacticTooltip lesson={topic('wsSecurity')} />
             </p>
           )}
+        </>
+      )}
+      {auth.type === 'awsSigV4' && (
+        <>
+          <Field label={t('auth.accessKey')} value={auth.accessKey} onChange={(v) => set('accessKey', v)} />
+          <Field label={t('auth.secretKey')} value={auth.secretKey} onChange={(v) => set('secretKey', v)} secret />
+          <Field label={t('auth.sessionToken')} value={auth.sessionToken} onChange={(v) => set('sessionToken', v)} secret />
+          <Field label={t('auth.region')} value={auth.region} onChange={(v) => set('region', v)} />
+          <Field label={t('auth.service')} value={auth.service} onChange={(v) => set('service', v)} />
+          <p className="text-xs text-muted">{t('auth.awsHelp')}</p>
+        </>
+      )}
+      {auth.type === 'jwt' && (
+        <>
+          <label className="flex items-center gap-2">
+            <span className="label">{t('auth.algorithm')}</span>
+            <select className="input" value={auth.algorithm} onChange={(e) => set('algorithm', e.target.value)}>
+              {['HS256', 'HS384', 'HS512'].map((a) => <option key={a}>{a}</option>)}
+            </select>
+          </label>
+          <Field label={t('auth.secret')} value={auth.secret} onChange={(v) => set('secret', v)} secret />
+          <label className="flex flex-col gap-1">
+            <span className="label">{t('auth.payload')}</span>
+            <textarea className="input min-h-28 font-mono" spellCheck={false} value={auth.payload} onChange={(e) => set('payload', e.target.value)} />
+          </label>
+          <p className="text-xs text-muted">{t('auth.jwtHelp')}</p>
         </>
       )}
       {auth.type === 'oauth2' && (

@@ -1,4 +1,5 @@
 import { open, save } from '@tauri-apps/plugin-dialog';
+import { FORMAT_NAME, importData, type ImportResult } from '../core/importers';
 import type { KronoError } from '../core/types';
 import { t } from '../i18n';
 import { explainError } from '../services/education';
@@ -37,10 +38,13 @@ export function useWorkspace() {
     }
   };
 
+  /** Acepta un workspace de KronoREQ o un archivo de Postman, OpenAPI/Swagger, HAR, Insomnia o Bruno. */
   const importWorkspace = async () => {
-    const path = await open({ multiple: false, filters: filters() });
+    const path = await open({ multiple: false, filters: [{ name: t('workspace.importFilter'), extensions: ['json', 'yaml', 'yml', 'har'] }] });
     if (!path) return;
     try {
+      const foreign = importData(await api.readDataFile(path));
+      if (foreign) return applyImport(foreign);
       const count = await api.importWorkspace(path);
       await loadWorkspace();
       notify(t('workspace.imported', { n: count }));
@@ -62,4 +66,16 @@ export function useWorkspace() {
   };
 
   return { exportWorkspace, importWorkspace, exportItems };
+}
+
+/** Agrega lo importado de otra herramienta y avisa qué no se pudo traer. */
+export function applyImport(result: ImportResult) {
+  const collections = useCollectionStore.getState();
+  const envs = useEnvStore.getState();
+  result.collections.forEach(collections.upsertCollection);
+  result.environments.forEach(envs.save);
+  if (!envs.activeId && result.environments[0]) envs.setActive(result.environments[0].id);
+  const first = result.warnings[0];
+  const warning = first ? ` ${t('workspace.importWarnings', { n: result.warnings.length, first: t(`workspace.warn.${first.kind}`, { item: first.item }) })}` : '';
+  useUiStore.getState().notify(t('workspace.importedFrom', { format: FORMAT_NAME[result.format], c: result.collections.length, e: result.environments.length }) + warning, first ? 'err' : undefined);
 }

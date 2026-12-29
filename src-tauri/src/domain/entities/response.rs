@@ -41,6 +41,8 @@ pub struct ApiResponse {
     pub soap_fault: Option<SoapFault>,
     pub extracted: BTreeMap<String, String>,
     pub assertions: Vec<AssertionResult>,
+    /// Cuerpo original en base64 cuando no es texto (imagen, PDF, audio…), para la vista previa.
+    pub body_base64: Option<String>,
 }
 
 impl ApiResponse {

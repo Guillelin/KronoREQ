@@ -155,7 +155,17 @@ pub struct StressConfig {
     pub thresholds: Vec<Threshold>,
     /// Si se incumple una meta o el límite de fallas durante la prueba, se detiene sola y sale reprobada.
     pub abort_on_fail: bool,
+    /// Activo: una caída (sin conexión, 5xx) o un timeout se cuenta como falla y la prueba sigue.
+    /// Inactivo: la primera caída o timeout detiene la prueba y la reprueba.
+    #[serde(default = "default_true")]
+    pub continue_on_error: bool,
+    /// Tiempo máximo de cada request en ms; 0 usa el del cliente HTTP (30 s).
+    pub request_timeout_ms: u64,
     pub variables: BTreeMap<String, String>,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl StressConfig {
@@ -172,6 +182,8 @@ pub struct StressReport {
     pub passed: bool,
     /// Meta que detuvo la prueba antes de tiempo (con su valor en ese momento).
     pub aborted_by: Option<ThresholdResult>,
+    /// Caída o timeout que detuvo la prueba (solo con `continue_on_error` inactivo).
+    pub stopped_by_error: Option<crate::domain::errors::ErrorView>,
     /// Solo los nombres: los valores (tokens) no salen del motor.
     pub setup_variables: Vec<String>,
 }

@@ -33,6 +33,8 @@ export function useStressRunner() {
       rampUpSecs: form.rampUpSecs,
       thresholds: form.thresholds,
       abortOnFail: form.abortOnFail,
+      continueOnError: form.continueOnError,
+      requestTimeoutMs: form.requestTimeoutMs,
       variables: useEnvStore.getState().variables(),
     };
   };

@@ -11,6 +11,9 @@ pub async fn run_flow(
 ) -> Vec<FlowStepResult> {
     let mut results = Vec::with_capacity(flow.steps.len());
     for (index, step) in flow.steps.iter().enumerate() {
+        if index > 0 && flow.delay_ms > 0 {
+            tokio::time::sleep(std::time::Duration::from_millis(flow.delay_ms)).await;
+        }
         let outcome = pipeline.run(&step.request, &step.inherited_auth, &vars).await;
         let result = match outcome {
             Ok(response) => {

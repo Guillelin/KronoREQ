@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { HTTP_METHODS, PROTOCOL_LABEL } from '../../core/factories';
+import { looksLikeCurl, parseCurl } from '../../core/importers';
 import type { ApiRequest } from '../../core/types';
 import { useStored } from '../../hooks/useStored';
 import { t } from '../../i18n';
@@ -19,8 +20,12 @@ import { GraphqlPanel } from './graphql/GraphqlPanel';
 import { GrpcPanel } from './grpc/GrpcPanel';
 import { RestBodyPanel } from './rest/RestBodyPanel';
 import { SoapPanel } from './soap/SoapPanel';
+import { CodeDialog } from './CodeDialog';
+import { ScriptsPanel } from './ScriptsPanel';
+import { LiveEditor } from './live/LiveEditor';
+import { McpEditor } from './mcp/McpEditor';
 
-type Tab = 'main' | 'params' | 'headers' | 'auth' | 'assertions' | 'extract';
+type Tab = 'main' | 'params' | 'headers' | 'auth' | 'assertions' | 'extract' | 'scripts';
 type Dock = 'right' | 'bottom';
 type Focus = 'request' | 'both' | 'response';
 
@@ -28,18 +33,27 @@ const MAIN_LABEL = { rest: 'request.mainRest', graphql: 'request.mainGraphql', s
 const PANELS = { rest: RestBodyPanel, graphql: GraphqlPanel, soap: SoapPanel, grpc: GrpcPanel } as const;
 const MIN_PANEL = 220;
 
-/** Pantalla común a todos los protocolos: barra de URL, configuración y respuesta acoplables. */
+/** WebSocket y MCP tienen su propia pantalla (conexión y registro de mensajes); el resto comparte la de request/respuesta. */
 export function RequestEditor({ request }: { request: ApiRequest }) {
+  if (request.protocol === 'websocket') return <LiveEditor request={request} />;
+  if (request.protocol === 'mcp') return <McpEditor request={request} />;
+  return <HttpRequestEditor request={request} />;
+}
+
+/** Pantalla común a los protocolos de request/respuesta: barra de URL, configuración y respuesta acoplables. */
+function HttpRequestEditor({ request }: { request: ApiRequest }) {
   const updateRequest = useCollectionStore((s) => s.updateRequest);
-  const { send, loading, response, error } = useRequestStore(
+  const { send, loading, response, script, error } = useRequestStore(
     useShallow((s) => ({
       send: s.send,
       loading: !!s.loading[request.id],
       response: s.responses[request.id],
+      script: s.scripts[request.id],
       error: s.errors[request.id],
     })),
   );
   const [tab, setTab] = useState<Tab>('main');
+  const [codeOpen, setCodeOpen] = useState(false);
   // Distribución compartida por todas las requests y recordada entre sesiones.
   const [dock, setDock] = useStored<Dock>('layout.dock', 'right');
   const [focus, setFocus] = useStored<Focus>('layout.focus', 'both');
@@ -48,15 +62,17 @@ export function RequestEditor({ request }: { request: ApiRequest }) {
   const [size, setSize] = dock === 'right' ? [width, setWidth] : [height, setHeight];
 
   const patch = (p: Partial<ApiRequest>) => updateRequest({ ...request, ...p });
-  const Panel = PANELS[request.protocol];
+  const protocol = request.protocol as keyof typeof PANELS;
+  const Panel = PANELS[protocol];
   const count = (n: number) => (n ? ` (${n})` : '');
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'main', label: t(MAIN_LABEL[request.protocol]) },
+    { id: 'main', label: t(MAIN_LABEL[protocol]) },
     { id: 'params', label: `${t('request.params')}${count(request.query.length)}` },
     { id: 'headers', label: `${t('request.headers')}${count(request.headers.length)}` },
     { id: 'auth', label: `${t('request.auth')}${request.auth.type === 'inherit' ? ` ${t('request.inherited')}` : ''}` },
     { id: 'assertions', label: `${t('request.assertions')}${count(request.assertions.length)}` },
     { id: 'extract', label: `${t('request.extract')}${count(request.extractors.length)}` },
+    { id: 'scripts', label: `${t('scripts.tab')}${request.scripts?.pre.trim() || request.scripts?.post.trim() ? ' •' : ''}` },
   ];
 
   const addExtractor = (path: string, name: string) => {
@@ -96,11 +112,24 @@ export function RequestEditor({ request }: { request: ApiRequest }) {
           placeholder={request.protocol === 'grpc' ? 'grpc://host:50051' : 'https://{{base_url}}/…'}
           value={request.url}
           onChange={(e) => patch({ url: e.target.value })}
+          onPaste={(e) => {
+            // Pegar un comando cURL completa método, URL, headers, cuerpo y auth.
+            const text = e.clipboardData.getData('text');
+            if (request.protocol !== 'rest' || !looksLikeCurl(text)) return;
+            try {
+              const parsed = parseCurl(text);
+              e.preventDefault();
+              updateRequest({ ...parsed, id: request.id, name: request.name, extractors: request.extractors, assertions: request.assertions });
+            } catch {
+              // Si no se entiende, queda pegado como texto.
+            }
+          }}
         />
         <DidacticTooltip lesson={topic('variables')} />
         <button type="submit" className="btn btn-primary" disabled={loading} title="Ctrl/Cmd + Enter">
           {loading ? t('request.sending') : t('request.send')}
         </button>
+        <button type="button" className="btn text-xs" title={t('code.title')} onClick={() => setCodeOpen(true)}>{'</>'} {t('code.button')}</button>
         <div role="group" aria-label={t('request.layout')} className="ml-1 flex items-center gap-0.5 border-l border-border pl-2">
           {layoutButtons.map((b) => (
             <button key={b.id} type="button" className="icon-btn" aria-pressed={focus === b.id} aria-label={b.label} title={b.label} onClick={() => setFocus(b.id)}>
@@ -130,16 +159,18 @@ export function RequestEditor({ request }: { request: ApiRequest }) {
               {tab === 'auth' && <AuthConfigPanel auth={request.auth} onChange={(auth) => patch({ auth })} />}
               {tab === 'assertions' && <VisualAssertionBuilder assertions={request.assertions} onChange={(assertions) => patch({ assertions })} />}
               {tab === 'extract' && <ExtractorEditor extractors={request.extractors} onChange={(extractors) => patch({ extractors })} />}
+              {tab === 'scripts' && <ScriptsPanel scripts={request.scripts ?? { pre: '', post: '' }} onChange={(scripts) => patch({ scripts })} />}
             </div>
           </section>
         )}
         {focus === 'both' && <Splitter label={t('request.resize')} axis={dock === 'right' ? 'x' : 'y'} target="previous" initial={0} min={MIN_PANEL} onSize={setSize} />}
         {focus !== 'request' && (
           <section aria-label={t('request.response')} className="min-h-0 min-w-0 flex-1">
-            <ResponseViewer response={response} error={error} loading={loading} onExtract={addExtractor} />
+            <ResponseViewer response={response} error={error} loading={loading} onExtract={addExtractor} script={script} />
           </section>
         )}
       </div>
+      {codeOpen && <CodeDialog request={request} onClose={() => setCodeOpen(false)} />}
     </div>
   );
 }

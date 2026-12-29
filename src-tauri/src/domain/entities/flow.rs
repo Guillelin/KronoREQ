@@ -23,6 +23,8 @@ pub struct Flow {
     pub name: String,
     pub steps: Vec<FlowStep>,
     pub stop_on_failure: bool,
+    /// Pausa entre un paso y el siguiente (p. ej. para no chocar con un rate limit).
+    pub delay_ms: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
